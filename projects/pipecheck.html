@@ -133,19 +133,18 @@
           <tr><td>공개 CCTV (검증 200장)</td><td>YOLO11n-seg (SAM 2.1 의사 마스크)</td><td>mask mAP50 0.26</td></tr>
           <tr><td>모형 관로 (검증 29장)</td><td>YOLO11n-seg</td><td>mask mAP50 0.94</td></tr>
           <tr><td>모형 관로 (검증 29장)</td><td><b>YOLO26n-seg</b></td><td><b>mask mAP50 0.91</b></td></tr>
-          <tr><td>모형 관로 (테스트 15장)</td><td><b>YOLO26n-seg</b></td><td><b>mask mAP50 0.98</b> · mAP50-95 0.89</td></tr>
         </table>
         <div class="shots" style="margin-top:20px">
           <figure><img src="../assets/pipe-card.webp" alt="모형 관로 프레임에서 균열과 표면 손상을 찾은 YOLO26n-seg 추론 결과" loading="lazy"><figcaption>모형 관로 추론: 균열(하늘색) · 표면 손상(파란색) 마스크</figcaption></figure>
           <div>
             <ul class="features">
               <li><b>공개 CCTV 모델</b> - 정밀도는 0.84로 높지만 재현율이 0.31로 낮아 균열 대부분을 놓침</li>
-              <li><b>모형 관로 모델</b> - 시연 환경과 같은 장면으로 학습해 mask mAP50 0.91 달성</li>
+              <li><b>YOLO26n-seg 선택</b> - YOLO11n-seg보다 mask mAP50은 0.03 낮지만, 파라미터 2.9M → 2.7M(약 6.9% 감소) · CPU ONNX 추론 65.9ms → 53.3ms(약 19.1% 감소)로 가볍고 빨라 실시간 탐지를 위해 선택</li>
               <li><b>서비스 연동</b> - 로봇 AI 에이전트가 같은 이름의 YOLO26n-seg 가중치와 클래스(defect · damage)를 불러와 실시간 탐지에 사용(연동은 팀원)</li>
             </ul>
           </div>
         </div>
-        <p class="callout">모형 관로 146장은 영상 한 개에서 뽑은 프레임을 무작위로 나눈 것이라, 평가 프레임의 바로 앞뒤 프레임이 학습에 들어 있음. 그래서 검증 · 테스트 수치는 실제보다 높게 나온 값이고, 실제 하수관 성능도 아님.</p>
+        <p class="callout">모형 관로 146장은 영상 한 개에서 뽑은 프레임을 무작위로 나눈 것이라, 평가 프레임의 바로 앞뒤 프레임이 학습에 들어 있음. 그래서 검증 수치는 실제보다 높게 나온 값이고, 실제 하수관 성능도 아님.</p>
       </section>
 
       <section id="gs">
