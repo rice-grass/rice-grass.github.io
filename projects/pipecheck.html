@@ -132,12 +132,23 @@
           <tr><td>모형 관로 (검증 29장)</td><td>YOLO11n-seg</td><td>mask mAP50 0.94</td></tr>
           <tr><td>모형 관로 (검증 29장)</td><td><b>YOLO26n-seg</b></td><td><b>mask mAP50 0.91</b></td></tr>
         </table>
+        <div class="stats" style="margin-top:20px">
+          <div><b>53.3 ms</b><span>YOLO26n-seg 1장 추론 시간 (CPU ONNX)</span></div>
+          <div><b>19.1% 단축</b><span>YOLO11n-seg 65.9 ms 대비</span></div>
+          <div><b>2.7M</b><span>파라미터 · YOLO11n-seg 2.9M 대비 6.9% 감소</span></div>
+        </div>
+        <div class="ts-panel">
+          <p class="t">CPU ONNX 추론 시간 (ms, 짧을수록 빠름)</p>
+          <div class="bar-row"><span>YOLO11n-seg</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="v">65.9</span></div>
+          <div class="bar-row hl"><span>YOLO26n-seg</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="v">53.3</span></div>
+          <p class="n">Ultralytics 공식 벤치마크(COCO · 640px · CPU ONNX) 기준. 모형 관로 검증 정확도는 YOLO11n-seg가 0.03 높았지만, 로봇 실시간 탐지에 맞춰 추론 속도와 모델 크기를 우선해 YOLO26n-seg를 선택함.</p>
+        </div>
         <div class="shots" style="margin-top:20px">
           <figure><img src="../assets/pipe-card.webp" alt="모형 관로 프레임에서 균열과 표면 손상을 찾은 YOLO26n-seg 추론 결과" loading="lazy"><figcaption>모형 관로 추론: 균열(하늘색) · 표면 손상(파란색) 마스크</figcaption></figure>
           <div>
             <ul class="features">
               <li><b>공개 CCTV 모델</b> - 정밀도는 0.84로 높지만 재현율이 0.31로 낮아 균열 대부분을 놓침</li>
-              <li><b>YOLO26n-seg 선택</b> - YOLO11n-seg보다 mask mAP50은 0.03 낮지만, 파라미터 2.9M → 2.7M(약 6.9% 감소) · CPU ONNX 추론 65.9ms → 53.3ms(약 19.1% 감소)로 가볍고 빨라 실시간 탐지를 위해 선택</li>
+              <li><b>YOLO26n-seg 선택</b> - YOLO11n-seg보다 mask mAP50은 0.03 낮지만, 파라미터 2.9M → 2.7M(약 6.9% 감소) · CPU ONNX 추론 65.9ms → 53.3ms(약 19.1% 감소, Ultralytics 공식 벤치마크)로 가볍고 빨라 실시간 탐지를 위해 선택</li>
               <li><b>서비스 연동</b> - 로봇 AI 에이전트가 같은 이름의 YOLO26n-seg 가중치와 클래스(defect · damage)를 불러와 실시간 탐지에 사용(연동은 팀원)</li>
             </ul>
           </div>
