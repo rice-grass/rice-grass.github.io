@@ -175,7 +175,7 @@
         <article class="ts">
           <h3>② 응답에 설명 문장이 섞여 파싱이 깨지는 문제: 실패하면 빈 배열</h3>
           <div class="ts-row"><span class="tag p">문제</span><p>LLM이 JSON 앞뒤에 설명 문장이나 코드 블록 표시를 붙이면 그대로 파싱할 수 없었음.</p></div>
-          <div class="ts-row"><span class="tag s">해결</span><p>응답에서 첫 <code>[</code>부터 마지막 <code>]</code>까지만 잘라 파싱하고, 배열이 없거나 파싱에 실패하면 예외 대신 빈 배열을 돌려 잘못된 일정이 저장되지 않게 함. 확장 버전에서는 프롬프트에도 "설명 · 마크다운 없이 JSON 배열만"을 명시함.</p></div>
+          <div class="ts-row"><span class="tag s">해결</span><p>응답에서 첫 <code>[</code>부터 마지막 <code>]</code>까지만 잘라 파싱하고, 배열이 없거나 파싱에 실패하면 예외 대신 빈 배열을 돌려 형식이 맞지 않는 응답이 일정으로 저장되지 않게 함. 확장 버전에서는 프롬프트에도 "설명 · 마크다운 없이 JSON 배열만"을 명시함.</p></div>
           <div class="ts-row"><span class="tag r">결과</span><p>이후 파서를 분리해 정상 JSON · 코드 블록 JSON · 배열 없는 응답 · 잘못된 JSON · 빈 배열 5가지 모의 입력의 처리를 확인함. 실제 LLM의 JSON 생성 성공률 측정은 아님.</p></div>
         </article>
 
