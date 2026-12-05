@@ -56,7 +56,6 @@
       <li><a href="#problem">문제 정의</a></li>
       <li><a href="#screens">주요 화면</a></li>
       <li><a href="#course">코스 생성 방식</a></li>
-      <li><a href="#verify">경로 거리 재검증</a></li>
       <li><a href="#data">공공데이터</a></li>
       <li><a href="#llm">사진 기반 기록 문구</a></li>
       <li><a href="#stack">담당 기술</a></li>
@@ -85,14 +84,6 @@
           <li><b>뛰기 전의 고민</b> - 기존 러닝 앱은 페이스 · 거리 기록 중심이라, 낯선 지역에서 "어디를 얼마나 달릴지"는 직접 찾아야 함</li>
           <li><b>지역 상권과의 단절</b> - 러너가 지나가기만 하고 주변 카페 · 편의점 · 맛집 이용으로 이어지지 않음</li>
         </ul>
-        <div class="ts-panel">
-          <p class="t">팀 설문 (77명 응답) - 이용료와 광고에 대한 생각</p>
-          <div class="bar-row"><span>무료여야 한다</span><div class="bar-track"><div class="bar-fill" style="width:49%"></div></div><span class="v">49%</span></div>
-          <div class="bar-row"><span>월 1,000~3,000원</span><div class="bar-track"><div class="bar-fill" style="width:30%"></div></div><span class="v">30%</span></div>
-          <div class="bar-row"><span>월 3,000원 이상 · 일회 구매</span><div class="bar-track"><div class="bar-fill" style="width:21%"></div></div><span class="v">21%</span></div>
-          <div class="bar-row hl"><span>무료라면 광고 괜찮음</span><div class="bar-track"><div class="bar-fill" style="width:88%"></div></div><span class="v">88%</span></div>
-          <p class="n">무료를 원하는 응답이 절반이고, 무료라면 광고를 받아들이겠다는 응답이 88%(광고 OK 61% + 가벼운 배너만 27%)여서 기본 기능은 무료 · 광고와 지역 상권 제휴를 수익 모델로 잡았음.</p>
-        </div>
       </section>
 
       <section id="screens">
@@ -117,25 +108,6 @@
           <tr><td>사진 분석 · 문구 JSON 파싱 실패</td><td>분석 원문 또는 기본 제목 · 해시태그로 응답</td></tr>
         </table>
         <p style="margin-top:12px;font-size:13px;color:var(--muted)">처음 버전은 공공데이터의 관광안내소 · 맛집을 경유지로 썼으나, 마지막 수정에서 경유지를 거리 기준으로 배치하는 방식으로 바꾸고 공공데이터 의존을 경로 생성에서 뺐음(커밋 기록 기준).</p>
-      </section>
-
-      <section id="verify">
-        <h2>경로 거리 재검증 (대회 후 실측)</h2>
-        <p>대회 때는 코스 거리가 목표와 맞는지 확인하지 못해, 2026.12 같은 코드를 다시 실행해 측정함. 해운대 · 광안리 · 송정 · 남포 · 서면 · 북항 6곳을 출발지로, 요청 거리 3 · 5 · 10km × 코스 3개 = <b>54개 코스</b>를 만들고 실제 경로 거리를 목표 거리로 나눴음.</p>
-        <div class="stats">
-          <div><b>0 / 54</b><span>원래 코드에서 경로 API가 성공한 코스</span></div>
-          <div><b>1.42배</b><span>대체 경로 거리 / 목표 거리 (중앙값)</span></div>
-          <div><b>2.56배</b><span>주소를 고친 뒤 도로 경로 거리 / 목표 (중앙값)</span></div>
-        </div>
-        <div class="ts-panel">
-          <p class="t">실제 거리 ÷ 목표 거리 (54개 코스)</p>
-          <div class="scroll"><table class="mini-table">
-            <tr><th>조건</th><th>경로 API 성공</th><th>중앙값</th><th>범위</th><th>목표 ±10% 안</th></tr>
-            <tr><td>원래 코드</td><td>0 / 54</td><td>1.42배</td><td>1.19 ~ 1.54배</td><td>0 / 54</td></tr>
-            <tr><td>경로 API 주소만 수정</td><td>36 / 54</td><td>2.56배 (성공 36건)</td><td>사분위 2.14 ~ 3.50배</td><td>0 / 54</td></tr>
-          </table></div>
-          <p class="n">원래 코드는 경유지가 있는 요청을 <code>/v1/directions</code>에 POST로 보내는데, 이 주소는 GET만 받아 모든 요청이 405 오류로 끝남. 경유지 길찾기 주소(<code>/v1/waypoints/directions</code>)로만 바꿔 다시 재면 36개 코스가 도로 경로를 받았지만, 실제 거리는 목표의 2배 이상이 일반적이었고, 남포 · 북항에서는 경유지가 바다 쪽에 찍혀 900km가 넘는 경로가 나온 경우도 2건 있었음. 직선 대체 경로의 1.42배는 경유지 배치로 계산한 이론값 1.41배(1/3 + 0.41 + 2/3)와 일치함. 경유지 방향에 무작위 값이 들어가 실행마다 수치는 조금씩 달라짐.</p>
-        </div>
       </section>
 
       <section id="data">
