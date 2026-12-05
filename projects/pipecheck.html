@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PIPE CHECK | 정지성 Portfolio</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../assets/style.css?v=20261125a">
+<link rel="stylesheet" href="../assets/style.css?v=20261206a">
 </head>
 <body>
 <nav class="nav" aria-label="주요 메뉴">
@@ -133,12 +133,12 @@
           <tr><td>모형 관로 (검증 29장)</td><td><b>YOLO26n-seg</b></td><td><b>mask mAP50 0.91</b></td></tr>
         </table>
         <div class="stats" style="margin-top:20px">
-          <div><b>53.3 ms</b><span>YOLO26n-seg 1장 추론 시간 (CPU ONNX)</span></div>
+          <div><b>53.3 ms</b><span>YOLO26n-seg 1장 추론 시간</span></div>
           <div><b>19.1% 단축</b><span>YOLO11n-seg 65.9 ms 대비</span></div>
           <div><b>2.7M</b><span>파라미터 · YOLO11n-seg 2.9M 대비 6.9% 감소</span></div>
         </div>
         <div class="ts-panel">
-          <p class="t">CPU ONNX 추론 시간 (ms)</p>
+          <p class="t">추론 시간 (ms)</p>
           <div class="bar-row"><span>YOLO11n-seg</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="v">65.9</span></div>
           <div class="bar-row hl"><span>YOLO26n-seg</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="v">53.3</span></div>
           <p class="n">모형 관로 검증 정확도는 YOLO11n-seg가 0.03 높았지만, 로봇 실시간 탐지에 맞춰 추론 속도와 모델 크기를 우선해 YOLO26n-seg를 선택함.</p>
@@ -148,7 +148,7 @@
           <div>
             <ul class="features">
               <li><b>공개 CCTV 모델</b> - 정밀도는 0.84로 높지만 재현율이 0.31로 낮아 균열 대부분을 놓침</li>
-              <li><b>YOLO26n-seg 선택</b> - YOLO11n-seg보다 mask mAP50은 0.03 낮지만, 파라미터 2.9M → 2.7M(약 6.9% 감소) · CPU ONNX 추론 65.9ms → 53.3ms(약 19.1% 감소)로 가볍고 빨라 실시간 탐지를 위해 선택</li>
+              <li><b>YOLO26n-seg 선택</b> - YOLO11n-seg보다 mask mAP50은 0.03 낮지만, 파라미터 2.9M → 2.7M(약 6.9% 감소) · 추론 65.9ms → 53.3ms(약 19.1% 감소)로 가볍고 빨라 실시간 탐지를 위해 선택</li>
               <li><b>서비스 연동</b> - 로봇 AI 에이전트가 같은 이름의 YOLO26n-seg 가중치와 클래스(defect · damage)를 불러와 실시간 탐지에 사용(연동은 팀원)</li>
             </ul>
           </div>
@@ -256,5 +256,25 @@
 </main>
 
 <footer><div class="wrap"><span>© 2026 정지성. All rights reserved.</span><a href="mailto:wjdwltjd324800@gmail.com">wjdwltjd324800@gmail.com</a></div></footer>
+<script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var items = links.map(function (a) { return { a: a, el: document.getElementById(a.getAttribute('href').slice(1)) }; })
+                   .filter(function (x) { return x.el; });
+  if (!items.length) return;
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var cur = items[0];
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) cur = items[items.length - 1];
+    else items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 140) cur = x; });
+    items.forEach(function (x) { x.a.classList.toggle('active', x === cur); });
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
 </body>
 </html>

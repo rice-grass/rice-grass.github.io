@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>심전도 기반 운전자 식별 연구 | 정지성 Portfolio</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="../assets/style.css?v=20261125a">
+<link rel="stylesheet" href="../assets/style.css?v=20261206a">
 </head>
 <body>
 <nav class="nav" aria-label="주요 메뉴">
@@ -229,5 +229,25 @@
 </main>
 
 <footer><div class="wrap"><span>© 2026 정지성. All rights reserved.</span><a href="mailto:wjdwltjd324800@gmail.com">wjdwltjd324800@gmail.com</a></div></footer>
+<script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var items = links.map(function (a) { return { a: a, el: document.getElementById(a.getAttribute('href').slice(1)) }; })
+                   .filter(function (x) { return x.el; });
+  if (!items.length) return;
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var cur = items[0];
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) cur = items[items.length - 1];
+    else items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 140) cur = x; });
+    items.forEach(function (x) { x.a.classList.toggle('active', x === cur); });
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
 </body>
 </html>
