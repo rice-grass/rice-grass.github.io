@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIGEON | 정지성 Portfolio</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../assets/style.css?v=20261206a">
+</head>
+<body>
+<nav class="nav" aria-label="주요 메뉴">
+  <div class="wrap">
+    <a class="brand" href="../index.html#about">정지성</a>
+    <ul><li><a href="../index.html#about">About</a></li><li><a href="../index.html#skills">Skills</a></li><li><a href="../index.html#projects">Projects</a></li></ul>
+  </div>
+</nav>
+
+<main class="wrap">
+  <a class="back" href="../index.html#projects">← 프로젝트 목록으로 돌아가기</a>
+  <header class="detail-head">
+    <p class="eyebrow">Project Detail</p>
+    <h1>PIGEON</h1>
+    <p class="sub">학생 수준 · 개발 분야 · 기술 스택을 고르면 최근 GitHub 저장소 데이터를 모아 프로젝트 아이디어와 구현 계획을 제안하는 오픈소스 아이디어 생성 플랫폼</p>
+    <div class="meta-box">
+      <div><span>개발 기간</span><strong>2025.11 (약 10일)</strong></div>
+      <div><span>개발 인원</span><strong>SW중심대학 오픈소스 아이디어 경진대회 (4인)</strong></div>
+      <div><span>담당 역할</span><strong>백엔드 설계 · 구현 · GitHub / OpenAI API 연동</strong></div>
+    </div>
+  </header>
+
+  <div class="hero-media"><img src="../assets/pigeon-cover.webp" alt="PIGEON 발표자료 표지: 오픈소스 프로젝트 아이디어 생성 플랫폼"></div>
+
+  <div class="hero-media pad">
+    <p class="flow-title">아이디어 생성 요청 한 번의 흐름</p>
+    <div class="flow">
+      <div class="step"><b>사용자 선택</b>수준 4단계 · 분야 3개 · 기술 스택</div><div class="arrow">→</div>
+      <div class="step mine"><b>검색 쿼리 조립</b>최근 N일 생성 · 스타 10개 초과 · 언어 · 토픽</div><div class="arrow">→</div>
+      <div class="step mine"><b>GitHub 검색</b>스타 순 30개 → 관련도 점수로 거르기</div><div class="arrow">→</div>
+      <div class="step mine"><b>수요 분석</b>상위 15개 저장소 이슈 수 → Gap 점수</div><div class="arrow">→</div>
+      <div class="step mine"><b>프롬프트</b>토픽 · 언어 · 키워드 집계 + 수준별 기간 · 기능 수</div><div class="arrow">→</div>
+      <div class="step mine"><b>아이디어 JSON</b>gpt-3.5-turbo · 13개 키 · 파싱 복구</div>
+    </div>
+    <p class="flow-legend">진한 테두리: 직접 구현한 단계 · 서버 배포와 도메인, 데이터 조사, 발표는 팀원 작업</p>
+  </div>
+
+  <div class="detail-grid">
+    <ul class="toc">
+      <li><a href="#overview">프로젝트 개요</a></li>
+      <li><a href="#problem">문제 정의</a></li>
+      <li><a href="#screens">주요 화면</a></li>
+      <li><a href="#pipeline">데이터 흐름</a></li>
+      <li><a href="#verify">검색 결과 수 재검증</a></li>
+      <li><a href="#llm">LLM 출력 처리</a></li>
+      <li><a href="#stack">담당 기술</a></li>
+      <li><a href="#role">담당 기능</a></li>
+      <li><a href="#ts">트러블슈팅</a></li>
+      <li><a href="#retro">회고</a></li>
+    </ul>
+    <div class="content">
+      <section id="overview">
+        <h2>프로젝트 개요</h2>
+        <div class="lede">
+          <p>"오픈소스를 활용한 AI 서비스"가 주제인 교내 경진대회 작품. 무슨 프로젝트를 만들지 정하지 못한 학생이 수준 · 분야 · 기술 스택을 고르면, <span class="mark">최근 만들어진 인기 GitHub 저장소의 토픽 · 언어 · 키워드와 이슈 수</span>를 모아 LLM에 근거로 넘기고, 수준에 맞는 기간 · 기능 수로 아이디어와 구현 단계를 받아 보여 줌.</p>
+          <p>4인 팀(변산4인큐)에서 <b>Node.js · Express 백엔드 전체</b>를 설계하고 GitHub · OpenAI API를 연결했음. 대회 기간 커밋 25개 중 20개가 본인 커밋이며, 화면 코드 상당 부분도 함께 작업함.</p>
+        </div>
+        <div class="stats">
+          <div><b>금상</b><span>2025 SW중심대학 오픈소스 아이디어 경진대회 (SW중심대학사업단장상)</span></div>
+          <div><b>40개</b><span>수준 · 분야별 기술 스택 설정 (3개 분야 × 4단계)</span></div>
+          <div><b>38 / 40</b><span>대회 기간 조건에서 검색 결과가 0건인 스택 (대회 후 실측)</span></div>
+        </div>
+      </section>
+
+      <section id="problem">
+        <h2>문제 정의</h2>
+        <ul class="features">
+          <li><b>아이디어에 대한 고민</b> - 학생은 어떤 프로젝트가 가치 있는지 판단하기 어렵고, 포트폴리오에서 차별점을 만들기도 어려움</li>
+          <li><b>기존 아이디어 생성기의 한계</b> - 실제 개발 커뮤니티의 수요와 연결되지 않은, 검증되지 않은 아이디어를 내놓음</li>
+          <li><b>수준과 맞지 않는 제안</b> - 같은 기술 스택이라도 초등학생과 대학생이 감당할 수 있는 기간 · 기능 수가 다름</li>
+        </ul>
+      </section>
+
+      <section id="screens">
+        <h2>주요 화면</h2>
+        <div class="shots one">
+          <figure><img src="../assets/pigeon-feature.webp" alt="PIGEON 핵심 기능 발표자료: 실시간 트렌드 분석, 맞춤형 아이디어 생성, 아이디어 컨설팅" loading="lazy"><figcaption>발표자료의 핵심 기능 소개 (트렌드 분석 · 맞춤형 아이디어 · 대화형 컨설팅)</figcaption></figure>
+        </div>
+      </section>
+
+      <section id="pipeline">
+        <h2>데이터 흐름</h2>
+        <p>LLM에게 "요즘 인기 있는 주제"를 묻지 않고, 백엔드가 GitHub에서 직접 모은 숫자를 프롬프트에 넣었음. 수준 · 분야 · 스택처럼 바뀌기 쉬운 값은 코드 분기 대신 설정 파일로 뺐음.</p>
+        <table class="tech">
+          <tr><th>단계</th><th>처리</th></tr>
+          <tr><td>검색 조건</td><td>최근 7 · 14 · 30일 안에 생성 + 스타 10개 초과 + 선택 스택의 언어 + 토픽 최대 3개, 스타 내림차순 30개</td></tr>
+          <tr><td>관련도 점수</td><td>언어 일치 30점 + 토픽 일치 1개당 20점(최대 40) + 설명 키워드 1개당 5점(최대 30), 0점 저장소 제외</td></tr>
+          <tr><td>Gap 점수</td><td>상위 15개 저장소의 열린 · 닫힌 이슈 수로 <code>열린 이슈 × 0.5 + 열린 비율 × 30 − min(스타 / 1000, 10)</code>, 20 이상 높은 수요 · 10 이상 중간</td></tr>
+          <tr><td>트렌드 집계</td><td>토픽 상위 5 · 언어 상위 3 · 설명 키워드(5자 이상) 상위 10을 프롬프트에 포함</td></tr>
+          <tr><td>수준별 제약</td><td>초등 · 중등 · 고등 · 대학 4단계, 추천 기간 1-2주 ~ 8-12주, 최대 핵심 기능 3 · 5 · 7 · 10개를 프롬프트에 "반드시" 조건으로 명시</td></tr>
+        </table>
+        <p style="margin-top:12px;font-size:13px;color:var(--muted)">이슈 수는 이슈 목록을 끝까지 넘기지 않고, <code>per_page=1</code>로 한 번 요청해 응답 Link 헤더의 마지막 페이지 번호를 개수로 씀. 저장소 하나당 2번(열린 · 닫힌), 15개면 최대 30번을 동시에 보냄.</p>
+      </section>
+
+      <section id="verify">
+        <h2>검색 결과 수 재검증 (대회 후 실측)</h2>
+        <p>대회 때는 검색 결과가 몇 건인지 기록하지 않아, 2026.12 같은 쿼리 생성 코드로 40개 스택 설정을 하나씩 골랐을 때의 GitHub 검색 결과 수를 측정함. 토픽 조건을 붙인 쿼리(실제 코드)와 토픽을 뺀 쿼리를 비교했고, 대회 당시 조건(2025.11.08 ~ 11.14 생성 저장소)으로도 다시 셌음.</p>
+        <div class="stats">
+          <div><b>38 / 40</b><span>대회 기간 조건, 실제 쿼리 결과 0건인 스택</span></div>
+          <div><b>675건</b><span>같은 조건에서 토픽만 뺀 쿼리 결과 (중앙값)</span></div>
+          <div><b>37 / 40</b><span>2026.12 기준, 실제 쿼리 결과 0건인 스택</span></div>
+        </div>
+        <div class="ts-panel">
+          <p class="t">스택 하나를 골랐을 때 GitHub 검색 결과 수 (40개 스택)</p>
+          <div class="scroll"><table class="mini-table">
+            <tr><th>기간 조건</th><th>쿼리</th><th>결과 0건</th><th>결과 1건</th><th>결과 수 중앙값</th></tr>
+            <tr><td rowspan="2">대회 기간<br>(2025.11.08 ~ 11.14 생성)</td><td>실제 코드 (토픽 3개)</td><td>38</td><td>2</td><td>0</td></tr>
+            <tr><td>토픽 조건 제외</td><td>1</td><td>-</td><td>675</td></tr>
+            <tr><td rowspan="2">2026.12 기준 최근 7일</td><td>실제 코드 (토픽 3개)</td><td>37</td><td>3</td><td>0</td></tr>
+            <tr><td>토픽 조건 제외</td><td>1</td><td>-</td><td>302</td></tr>
+          </table></div>
+          <p class="n">GitHub 검색에서 <code>topic:</code> 조건을 여러 개 쓰면 모두 만족하는 저장소만 나옴. 예를 들어 React 스택은 <code>topic:react topic:reactjs topic:react-hooks</code>를 모두 단 저장소만 찾게 되어 대회 기간 결과가 0건(토픽을 빼면 675건). 대회 기간 측정은 스타 수가 현재 값이라 당시보다 많거나 같으므로, 당시 결과 수의 상한임. 결과가 0건이어도 코드는 멈추지 않고 빈 집계로 LLM을 호출함.</p>
+        </div>
+      </section>
+
+      <section id="llm">
+        <h2>LLM 출력 처리</h2>
+        <p>gpt-3.5-turbo(temperature 0.7, 최대 3,000토큰)에 프로젝트 이름 · 설명 · 대상 · 핵심 기능 · 구현 단계 · 예상 기간 · 난이도 · 필요한 라이브러리 등 <b>13개 키</b>를 가진 JSON 배열 예시를 주고 "배열만 반환"하도록 지시함. 받은 응답은 코드 블록 표시를 지우고 대괄호 구간만 꺼내 파싱하고, 실패하면 끝 쉼표 제거 · 닫는 괄호 채우기로 한 번 복구한 뒤, 그래도 실패하면 원문을 <code>rawResponse</code>로 화면에 넘김. 같은 서비스에 아이디어 다듬기 · 아이디어 분석 · 대화형 컨설팅 API를 함께 두어 백엔드 API는 10개(+ 헬스 체크).</p>
+      </section>
+
+      <section id="stack">
+        <h2>담당 기술</h2>
+        <table class="tech">
+          <tr><th>영역</th><th>사용 기술</th></tr>
+          <tr><td>백엔드</td><td>Node.js · Express · Octokit (GitHub REST API) · OpenAI SDK · dotenv</td></tr>
+          <tr><td>LLM</td><td>OpenAI gpt-3.5-turbo (아이디어 생성 · 다듬기 · 분석 · 대화)</td></tr>
+          <tr><td>설정</td><td>수준 4단계 · 분야 3개 · 기술 스택 40개 설정 파일</td></tr>
+          <tr><td>프론트엔드</td><td>React 19 · Vite · Axios · localStorage(아이디어 저장)</td></tr>
+          <tr><td>배포 (팀원)</td><td>서버 인스턴스 · 도메인 · HTTPS</td></tr>
+        </table>
+      </section>
+
+      <section id="role">
+        <h2>담당 기능</h2>
+        <ul class="features">
+          <li><b>백엔드 구조</b> - GitHub · 아이디어 라우트와 서비스 계층 분리, 수준 · 분야 · 스택 설정 파일</li>
+          <li><b>GitHub 연동</b> - 검색 쿼리 조립, 관련도 점수, 이슈 수 기반 Gap 분석, 토픽 · 언어 · 키워드 집계</li>
+          <li><b>OpenAI 연동</b> - 수준별 제약을 넣은 프롬프트, 13개 키 JSON 응답 파싱과 복구, 다듬기 · 분석 · 대화 API</li>
+          <li><b>화면 연동</b> - 단계별 선택 화면, 아이디어 카드, 챗봇, 저장한 아이디어 목록</li>
+        </ul>
+      </section>
+
+      <section id="ts">
+        <h2>트러블슈팅</h2>
+
+        <article class="ts">
+          <h3>① .env에 키가 있는데 "OpenAI 키 없음" 오류: 모듈 로딩 순서</h3>
+          <div class="ts-row"><span class="tag p">문제</span><p>서버를 켜면 <code>.env</code>에 키가 있는데도 OpenAI 클라이언트가 키 없이 만들어져 아이디어 생성이 실패함.</p></div>
+          <div class="ts-row"><span class="tag c">원인</span><p>ES 모듈은 import한 모듈을 먼저 평가함. 서버 진입 파일에서 <code>dotenv.config()</code>를 부르기 전에 서비스 모듈이 import되면서 클라이언트가 환경 변수를 읽기 전에 생성됨.</p></div>
+          <div class="ts-row"><span class="tag s">해결</span><p>클라이언트를 모듈 로딩 시점이 아니라 처음 사용할 때 만들도록 지연 생성으로 바꿈.</p></div>
+          <div class="ts-row"><span class="tag r">결과</span><p>로컬 <code>.env</code> 실행에서도 아이디어 생성 정상 동작. 다시 보니 GitHub 클라이언트는 같은 방식으로 바꾸지 않아, 로컬에서는 토큰 없이(분당 검색 한도가 낮은 상태로) 호출됐을 가능성이 있음.</p></div>
+        </article>
+
+        <article class="ts">
+          <h3>② 응답이 잘리거나 형식이 깨진 JSON: 토큰 한도와 복구 단계</h3>
+          <div class="ts-row"><span class="tag p">문제</span><p>13개 키를 가진 아이디어 JSON이 길어 응답이 중간에 끊기거나, 코드 블록 · 설명 문장이 섞여 파싱이 실패함.</p></div>
+          <div class="ts-row"><span class="tag c">원인</span><p>출력 토큰 한도가 응답 길이보다 작았고, 모델이 지시와 달리 JSON 앞뒤에 다른 텍스트를 붙임.</p></div>
+          <div class="ts-row"><span class="tag s">해결</span><p>최대 토큰을 3,000으로 올리고, 코드 블록 제거 → 대괄호 구간 추출 → 끝 쉼표 · 닫는 괄호 복구 → 실패 시 원문 전달 순서로 처리.</p></div>
+          <div class="ts-row"><span class="tag r">결과</span><p>파싱에 실패해도 화면이 멈추지 않고 원문이라도 보여 줌. 다만 파싱만 되면 키 누락이나 지시한 난이도 · 기간을 지켰는지는 검사하지 않음(회고 참고).</p></div>
+        </article>
+
+        <article class="ts">
+          <h3>③ 저장소마다 이슈 수를 세면 호출이 폭증: 1건 요청 + Link 헤더</h3>
+          <div class="ts-row"><span class="tag p">문제</span><p>수요를 보려면 저장소별 열린 · 닫힌 이슈 수가 필요한데, 이슈 목록을 전부 받으면 저장소 하나에도 여러 페이지를 호출해야 함.</p></div>
+          <div class="ts-row"><span class="tag c">원인</span><p>검색 결과에는 열린 이슈 수만 있고 닫힌 이슈 수가 없음.</p></div>
+          <div class="ts-row"><span class="tag s">해결</span><p>상태별로 <code>per_page=1</code> 요청 한 번만 보내 Link 헤더의 마지막 페이지 번호를 개수로 쓰고, 대상 저장소를 상위 15개로 제한.</p></div>
+          <div class="ts-row"><span class="tag r">결과</span><p>요청 한 번에 이슈 조회가 최대 30번으로 고정됨. 대신 조회가 실패하면 0으로 바꿔 계속 진행해, 한도에 걸린 경우와 실제로 이슈가 없는 경우가 구분되지 않음.</p></div>
+        </article>
+      </section>
+
+      <section id="retro">
+        <h2>회고</h2>
+        <p>LLM 앞에 데이터 단계를 두는 설계는 맞았지만, <span class="mark">그 데이터가 실제로 들어오는지 확인하는 장치</span>가 없었음. 대회 후 다시 재 보니 스택 하나를 고르면 40개 중 38개에서 검색 결과가 0건이었고, 이때도 LLM을 그대로 불러 <b>GitHub 데이터 없이 아이디어가 만들어지는 구조</b>였음. 결과 수를 한 번만 로그로 확인했어도 대회 중에 찾을 수 있었던 문제.</p>
+        <ul class="features">
+          <li><b>빈 결과 처리</b> - 검색 결과 0건이면 LLM을 부르지 않고 조건을 완화(토픽을 OR로, 기간을 늘림)해 다시 검색하고, 쓴 저장소 수를 화면에 표시해야 함</li>
+          <li><b>트렌드의 정의</b> - 실제 계산은 "최근 생성된 저장소의 스타 순위". 증가율을 쓰려면 저장소별 스타 수를 날짜별로 저장해야 함</li>
+          <li><b>출력 검사</b> - 13개 키 · 난이도 · 기간이 지시와 맞는지 스키마로 검사하고, 틀리면 이유를 붙여 한 번 다시 요청해야 함. 카드에 보이는 Gap Score도 백엔드 계산값이 아니라 LLM이 쓴 값이라 구분이 필요함</li>
+          <li><b>실패를 0으로 바꾸지 않기</b> - 이슈 조회 실패를 별도로 표시하고, 같은 쿼리 결과는 캐시해 호출 수를 줄여야 함</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <a class="next" href="nightingale.html"><div><span>다음 프로젝트</span><b>NightinGALE</b></div><span class="arr">→</span></a>
+</main>
+
+<footer><div class="wrap"><span>© 2026 정지성. All rights reserved.</span><a href="mailto:wjdwltjd324800@gmail.com">wjdwltjd324800@gmail.com</a></div></footer>
+<script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var items = links.map(function (a) { return { a: a, el: document.getElementById(a.getAttribute('href').slice(1)) }; })
+                   .filter(function (x) { return x.el; });
+  if (!items.length) return;
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var cur = items[0];
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) cur = items[items.length - 1];
+    else items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 140) cur = x; });
+    items.forEach(function (x) { x.a.classList.toggle('active', x === cur); });
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
+</body>
+</html>
