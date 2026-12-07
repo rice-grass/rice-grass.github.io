@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLM 기반 로컬 코딩 에이전트 설계 및 추론 최적화 | 정지성 Portfolio</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../assets/style.css?v=20261206a">
+<style>
+/* 이 페이지 전용 (main.slm 안에서만 적용) */
+.slm .content h4 { font-size: 15px; font-weight: 700; margin: 28px 0 10px; }
+.slm .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; line-height: 1.6; }
+.slm .stats span { display: block; margin-top: 4px; line-height: 1.5; }
+.slm .def { display: grid; grid-template-columns: 96px 1fr; gap: 10px 18px; margin: 0 0 28px; font-size: 15.5px; }
+.slm .def dt { font-weight: 700; color: var(--foreground); }
+.slm .def dd { margin: 0; color: var(--text-2); }
+.slm .kv { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 18px 0 8px; }
+.slm .kv div { padding: 14px 10px 12px; }
+.slm .kv b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.slm .kv span { font-size: 12.5px; color: var(--muted); }
+.slm .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.slm .chart { min-width: 560px; font-size: 13px; }
+.slm .chart .r { display: grid; grid-template-columns: 128px 1fr 1fr 78px; gap: 14px; align-items: center; padding: 6px 0; }
+.slm .chart .r.h { color: var(--muted); font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
+.slm .chart .r.hl .lab { font-weight: 700; }
+.slm .chart .cell { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
+.slm .chart .tr { height: 12px; background: #ecebe8; border-radius: 3px; overflow: hidden; }
+.slm .chart .f { height: 12px; background: #c8c4bd; }
+.slm .chart .r.hl .f { background: #34d399; }
+.slm .chart .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.slm .chart .na { color: var(--muted); font-size: 12px; }
+.slm .chart .vr { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.slm .flow .step.off { border-style: dashed; color: var(--muted); }
+.slm .flow .step.off b { color: var(--muted); }
+.slm .arch svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.slm details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 24px 0 0; }
+.slm details + details { border-top: 0; margin-top: 0; }
+.slm summary { cursor: pointer; list-style: none; padding: 13px 2px; font-size: 14px; font-weight: 600; color: var(--text-2); display: flex; justify-content: space-between; gap: 12px; }
+.slm summary::-webkit-details-marker { display: none; }
+.slm summary::after { content: "펼치기"; font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.slm details[open] summary::after { content: "접기"; }
+.slm details > .in { padding: 4px 2px 24px; }
+.slm details .in p, .slm details .in li { font-size: 14.5px; }
+.slm details .in h4:first-child { margin-top: 6px; }
+.slm .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 16px 0 12px; }
+.slm .pair > div { padding: 16px 18px 14px; }
+.slm .pair > div + div { border-left: 1px solid var(--line); }
+.slm .pair .t { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 0 0 6px; }
+.slm .pair .big { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 6px; }
+.slm .pair ul { margin: 0; padding-left: 16px; font-size: 13.5px; color: var(--text-2); }
+.slm pre.cmd { background: var(--subtle); border-radius: 10px; padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; overflow-x: auto; margin: 14px 0 0; }
+.slm .detail-grid > *, .slm .content { min-width: 0; }
+.slm .flow.tight .step { min-width: 0; padding: 11px 11px; font-size: 12px; }
+.slm .flow.tight .step b { font-size: 13.5px; }
+.slm .flow.tight .arrow { padding: 0 4px; }
+@media (max-width: 860px) {
+  .slm .kv { grid-template-columns: repeat(2, 1fr); }
+  .slm .def { grid-template-columns: 1fr; gap: 2px; }
+  .slm .def dd { margin-bottom: 10px; }
+  .slm .pair { grid-template-columns: 1fr; }
+  .slm .pair > div + div { border-left: 0; border-top: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="주요 메뉴">
+  <div class="wrap">
+    <a class="brand" href="../index.html#about">정지성</a>
+    <ul><li><a href="../index.html#about">About</a></li><li><a href="../index.html#skills">Skills</a></li><li><a href="../index.html#projects">Projects</a></li></ul>
+  </div>
+</nav>
+
+<main class="wrap slm">
+  <a class="back" href="../index.html#projects">← 프로젝트 목록으로 돌아가기</a>
+  <header class="detail-head">
+    <p class="eyebrow">Project Detail</p>
+    <h1>SLM 기반 로컬 코딩 에이전트 설계 및 추론 최적화</h1>
+    <p class="sub">16GB GPU 한 장에서 동작하는 코딩 에이전트를 직접 설계 · 구현하고, 자체 평가 세트로 양자화 · 도구 호출 방식 · 검증 루프를 단계별로 최적화</p>
+    <div class="meta-box">
+      <div><span>개발 기간</span><strong>2026.03</strong></div>
+      <div><span>개발 인원</span><strong>개인 프로젝트</strong></div>
+      <div><span>담당 역할</span><strong>에이전트 설계 · 구현, 실험 설계, 최적화 의사결정</strong></div>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div><b>60.0 → 78.7%</b><span>과제 성공률 +18.7%p<br>개발용 25과제 × 3회 기준</span></div>
+    <div><b>7.8 → 91.9 tok/s</b><span>생성 속도 11.8배 (F16 → Q8_0)<br>F16의 CPU 오프로딩 제거 효과 포함</span></div>
+    <div><b>6 → 0건</b><span>도구 호출 형식 중단 오류<br>네이티브 도구 호출 적용 후</span></div>
+  </div>
+
+  <div class="detail-grid" style="margin-top:64px">
+    <ul class="toc">
+      <li><a href="#overview">프로젝트 개요</a></li>
+      <li><a href="#demo">실행 사례</a></li>
+      <li><a href="#arch">시스템 아키텍처</a></li>
+      <li><a href="#features">핵심 기능</a></li>
+      <li><a href="#eval">평가 방법</a></li>
+      <li><a href="#model">모델 선정</a></li>
+      <li><a href="#quant">양자화</a></li>
+      <li><a href="#native">네이티브 도구 호출</a></li>
+      <li><a href="#validator">자동 검증</a></li>
+      <li><a href="#summary">최적화 종합</a></li>
+      <li><a href="#ts">트러블슈팅</a></li>
+    </ul>
+    <div class="content">
+      <section id="overview">
+        <h2>프로젝트 개요</h2>
+        <div class="lede">
+          <p>로컬 개발 환경에서 파일 읽기 · 수정, 명령 실행, 테스트, git 작업을 수행하는 개인용 코딩 에이전트. 모델 추론과 코드 임베딩을 로컬에서 수행해 외부 LLM API로 코드를 보내지 않도록 설계하고, ReAct 루프와 도구 권한 제어는 프레임워크 없이 직접 구현함.</p>
+        </div>
+        <dl class="def">
+          <dt>문제</dt><dd>16GB GPU에 올라가는 소형 모델이 도구를 정확한 형식으로, 작업이 끝날 때까지 호출할 수 있는가</dd>
+          <dt>제약</dt><dd>RTX 5080 16GB 한 장 · 모델 전체가 GPU에 적재되는 설정만 사용(CPU 오프로딩 설정 제외) · 외부 LLM API 미사용</dd>
+          <dt>해결 방향</dt><dd>숨은 테스트로 채점하는 평가 세트를 만들고, 모델 · 양자화 · 도구 호출 방식 · 검증 루프를 하나씩 바꿔 측정. 채택 여부는 측정 전에 정한 규칙으로 결정</dd>
+        </dl>
+        <table class="tech">
+          <tr><th>영역</th><th>기술</th></tr>
+          <tr><td>모델 · 서빙</td><td>Ollama · qwen3:8b Q4_K_M · qwen3-embedding:4b · qwen3-vl:8b(이미지 입력)</td></tr>
+          <tr><td>에이전트</td><td>Python · asyncio · httpx 스트리밍 · subprocess · ast · ChromaDB · Rich · prompt_toolkit</td></tr>
+          <tr><td>최적화 · 평가</td><td>llama.cpp(quantize · KLD · llama-bench) · pytest 숨은 테스트 · 부호 검정 · 부트스트랩</td></tr>
+        </table>
+      </section>
+      <section id="demo">
+        <h2>실행 사례</h2>
+        <p>최종 구성으로 기능 추가 과제를 수행한 평가 로그. 모델이 기존 함수를 지운 채 끝내려 했고, 자동 검증이 이를 찾아 되돌려 보내 복원됨.</p>
+        <div class="flow tight">
+          <div class="step"><b>요청</b>list_utils.py에 chunk(items, n) 추가</div><div class="arrow">→</div>
+          <div class="step"><b>코드 탐색</b>read_file: 기존 함수 flatten 확인</div><div class="arrow">→</div>
+          <div class="step"><b>수정</b>edit_file: flatten을 chunk로 교체</div><div class="arrow">→</div>
+          <div class="step mine"><b>검증 실패</b>"수정 전 정의가 사라짐: flatten"</div><div class="arrow">→</div>
+          <div class="step"><b>재수정</b>다시 읽고 flatten 복원 + chunk 추가</div><div class="arrow">→</div>
+          <div class="step mine"><b>검증 통과</b>문법 · 이름 · import 이상 없음</div>
+        </div>
+        <p class="note">38.2초 · LLM 호출 7회 · 숨은 테스트 5 passed · 생성 120 tok/s · 최대 VRAM 8.4 GB · GPU 적재 100% (평가 실행이라 수정 승인은 자동 통과)</p>
+        <details>
+          <summary>전체 실행 로그 · 실행 방법</summary>
+          <div class="in">
+            <table class="tech">
+              <tr><th>시각 · 단계</th><th>내용 (로그 원문 요약)</th></tr>
+              <tr><td>0.0초 · 요청</td><td>"list_utils.py에 chunk(items, n) 함수를 추가해줘. 리스트를 길이 n인 조각들의 리스트로 나누고, 마지막 조각은 짧을 수 있어. n이 1보다 작으면 ValueError를 내줘."</td></tr>
+              <tr><td>11.4초 · read_file</td><td>list_utils.py 읽기 → 기존 함수 flatten 하나</td></tr>
+              <tr><td>20.1초 · edit_file</td><td>flatten 정의를 chunk 정의로 교체 (기존 함수를 지움)</td></tr>
+              <tr><td>23.6초 · 자동 검증</td><td>실패: "수정 전에 있던 정의가 사라짐: flatten" → 보고서를 모델에 반환</td></tr>
+              <tr><td>26.9초 · edit_file</td><td>오류: 이미 바뀐 파일에서 old_string을 찾지 못함</td></tr>
+              <tr><td>30.5초 · read_file</td><td>현재 파일 다시 읽기</td></tr>
+              <tr><td>35.8초 · write_file</td><td>flatten 복원 + chunk 추가</td></tr>
+              <tr><td>38.2초 · 자동 검증</td><td>통과: "문법 · 이름 · import 이상 없음"</td></tr>
+              <tr><td>38.2초 · 채점</td><td>숨은 테스트 5 passed → 성공</td></tr>
+            </table>
+            <p class="note">출처: 평가 결과 <code>step7_s4_final</code>, 과제 F02_chunk 3회차 로그. 실제 CLI에서는 기존 파일을 수정하기 전에 diff를 보여 주고 승인을 받음.</p>
+<pre class="cmd">ollama pull qwen3:8b
+ollama pull qwen3-embedding:4b      # 코드 검색(RAG)용
+pip install -r requirements.txt
+python3 main.py --project /path/to/your/project</pre>
+          </div>
+        </details>
+
+        </section>
+
+      <section id="arch">
+        <h2>시스템 아키텍처</h2>
+        <div class="scroll arch">
+          <svg viewBox="0 0 920 440" role="img" aria-label="에이전트 구조도: CLI, Agent Controller, Local LLM, Tool Executor, Completion Validator, Workspace, Code RAG">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker>
+              <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b6b6b"/></marker>
+            </defs>
+            <rect x="10" y="10" width="770" height="410" rx="14" fill="none" stroke="#b5b0a8" stroke-dasharray="6 5"/>
+            <text x="28" y="36" font-size="13" fill="#6b6b6b">로컬 PC · RTX 5080 16GB</text>
+
+            <rect x="30" y="50" width="200" height="64" rx="10" fill="#fff" stroke="#111"/>
+            <text x="48" y="77" font-size="16" font-weight="700" fill="#111">User / CLI</text>
+            <text x="48" y="99" font-size="13" fill="#6b6b6b">요청 · diff 승인</text>
+
+            <rect x="300" y="50" width="190" height="64" rx="10" fill="#fff" stroke="#111" stroke-width="2"/>
+            <text x="318" y="77" font-size="16" font-weight="700" fill="#111">Agent Controller</text>
+            <text x="318" y="99" font-size="13" fill="#6b6b6b">ReAct · 최대 15스텝</text>
+
+            <rect x="560" y="50" width="200" height="64" rx="10" fill="#fff" stroke="#111"/>
+            <text x="578" y="77" font-size="16" font-weight="700" fill="#111">Local LLM</text>
+            <text x="578" y="99" font-size="13" fill="#6b6b6b">Ollama · qwen3:8b Q4_K_M</text>
+
+            <line x1="230" y1="72" x2="298" y2="72" stroke="#111" marker-end="url(#ah)"/>
+            <line x1="298" y1="96" x2="232" y2="96" stroke="#111" marker-end="url(#ah)"/>
+            <text x="240" y="65" font-size="12" fill="#6b6b6b">요청</text>
+            <text x="240" y="112" font-size="12" fill="#6b6b6b">답변</text>
+
+            <line x1="490" y1="72" x2="558" y2="72" stroke="#111" marker-end="url(#ah)"/>
+            <line x1="558" y1="96" x2="492" y2="96" stroke="#111" marker-end="url(#ah)"/>
+            <text x="496" y="65" font-size="12" fill="#6b6b6b">도구 스키마</text>
+            <text x="498" y="112" font-size="12" fill="#6b6b6b">tool_calls</text>
+
+            <rect x="170" y="208" width="190" height="64" rx="10" fill="#fff" stroke="#111"/>
+            <text x="188" y="235" font-size="16" font-weight="700" fill="#111">Tool Executor</text>
+            <text x="188" y="257" font-size="13" fill="#6b6b6b">경로 · 명령 · URL 권한 검사</text>
+
+            <rect x="430" y="208" width="200" height="64" rx="10" fill="#fff" stroke="#111"/>
+            <text x="448" y="235" font-size="16" font-weight="700" fill="#111">Completion Validator</text>
+            <text x="448" y="257" font-size="13" fill="#6b6b6b">문법 · import · pytest</text>
+
+            <line x1="320" y1="114" x2="320" y2="206" stroke="#111" marker-end="url(#ah)"/>
+            <line x1="346" y1="206" x2="346" y2="116" stroke="#6b6b6b" stroke-dasharray="5 4" marker-end="url(#ahg)"/>
+            <text x="314" y="160" font-size="12" fill="#6b6b6b" text-anchor="end">도구 호출</text>
+            <text x="352" y="154" font-size="12" fill="#6b6b6b">Observation</text>
+            <text x="352" y="169" font-size="12" fill="#6b6b6b">(role: tool)</text>
+
+            <line x1="448" y1="114" x2="448" y2="206" stroke="#111" marker-end="url(#ah)"/>
+            <line x1="474" y1="206" x2="474" y2="116" stroke="#6b6b6b" stroke-dasharray="5 4" marker-end="url(#ahg)"/>
+            <text x="482" y="154" font-size="12" fill="#6b6b6b">완료 선언 시 검사</text>
+            <text x="482" y="169" font-size="12" fill="#6b6b6b">실패 → 보고서 반환 (최대 2회)</text>
+
+            <line x1="265" y1="272" x2="265" y2="305" stroke="#111"/>
+            <line x1="195" y1="305" x2="852" y2="305" stroke="#111"/>
+            <line x1="195" y1="305" x2="195" y2="328" stroke="#111" marker-end="url(#ah)"/>
+            <line x1="425" y1="305" x2="425" y2="328" stroke="#111" marker-end="url(#ah)"/>
+            <line x1="852" y1="305" x2="852" y2="328" stroke="#111" marker-end="url(#ah)"/>
+
+            <rect x="100" y="330" width="190" height="64" rx="10" fill="#fff" stroke="#111"/>
+            <text x="118" y="357" font-size="16" font-weight="700" fill="#111">Workspace</text>
+            <text x="118" y="379" font-size="13" fill="#6b6b6b">파일 · 명령 · git</text>
+
+            <rect x="330" y="330" width="190" height="64" rx="10" fill="#fff" stroke="#111"/>
+            <text x="348" y="357" font-size="16" font-weight="700" fill="#111">Code RAG</text>
+            <text x="348" y="379" font-size="13" fill="#6b6b6b">AST 분할 · 로컬 임베딩</text>
+
+            <rect x="796" y="330" width="112" height="64" rx="10" fill="#f4f3f1" stroke="#b5b0a8"/>
+            <text x="812" y="357" font-size="16" font-weight="700" fill="#111">외부 웹</text>
+            <text x="812" y="379" font-size="13" fill="#6b6b6b">web_fetch만</text>
+          </svg>
+        </div>
+        <p class="note">실선은 요청 · 실행 흐름, 점선은 모델로 되돌아가는 결과. 점선 안이 로컬 PC이며, 도구 중 PC 밖으로 요청을 보내는 것은 web_fetch뿐.</p>
+
+        </section>
+
+      <section id="features">
+        <h2>핵심 기능</h2>
+        <ul class="features">
+          <li><b>ReAct 기반 에이전트 실행</b> - 읽기 → 수정 → 실행 → 확인처럼 여러 단계가 필요한 작업을 한 요청 안에서 이어 가기 위한 구조. 모델이 낸 tool_calls를 실행하고 결과를 <code>role: tool</code> 메시지로 대화에 추가해 다음 판단에 쓰게 함(최대 15스텝)</li>
+          <li><b>AST 기반 코드 검색 · RAG</b> - 파일 이름을 모르는 상태에서 관련 코드를 찾기 위한 구조. 코드를 ast로 함수 · 클래스 단위로 나눠 같은 Ollama 서버의 qwen3-embedding:4b로 임베딩하고 ChromaDB에 저장, grep과 함께 사용</li>
+          <li><b>도구 호출 · 실행 권한 관리</b> - 모델이 잘못된 경로나 명령을 내도 프로젝트 밖에 영향을 주지 않기 위한 구조. 도구 15개를 JSON 스키마로 정의하고, 모든 호출을 경로 · 명령 · URL 검사 후 실행. 기존 파일 수정은 diff 승인 후 반영</li>
+          <li><b>코드 수정 후 자동 검증</b> - 모델이 확인 없이 "완료"를 선언하는 문제를 막기 위한 구조. 완료 선언 시 시스템이 직접 검사하고 실패 보고서를 돌려보냄(<a href="#validator">자동 검증</a>)</li>
+        </ul>
+      </section>
+      <section id="eval">
+        <h2>평가 방법</h2>
+        <p>숨은 pytest로 채점하는 코딩 과제 세트를 만들고, 설정을 바꿀 때마다 같은 세트로 성공률 · 생성 속도 · VRAM · 실패 유형을 측정함.</p>
+        <table class="tech">
+          <tr><th>평가 세트</th><th>구성 · 용도</th></tr>
+          <tr><td>개발용 25과제 × 3회</td><td>버그 수정 10 · 기능 추가 7 · 리팩터링 4 · 코드 질의 4. 실패 분석과 설정 비교에 반복 사용</td></tr>
+          <tr><td>독립 평가 10과제 × 5회</td><td>버그 수정 3 · 기능 추가 3 · 리팩터링 2 · 코드 질의 2. 루프 수정을 마친 뒤 새로 만든 과제로 일반화 확인</td></tr>
+        </table>
+        <p class="note">과제 예시(F04 기능 추가): "bank.py의 Account 클래스에 transfer(other, amount) 메서드를 추가해줘. … 잔액이 부족하거나 amount가 0 이하이면 ValueError를 내고 두 잔액은 바뀌지 않아야 해." → 에이전트 종료 후 숨은 pytest로 채점</p>
+        <ul class="features" style="margin-top:22px">
+          <li><b>숨은 테스트 채점</b> - 에이전트는 과제 코드만 받고, 채점 테스트는 실행이 끝난 뒤 덮어써서 pytest로 판정</li>
+          <li><b>과제 단위 통계 비교</b> - 반복 실행을 과제별 성공률로 묶어 비교하고(부호 검정 · 부트스트랩 95% 구간), 채택 규칙은 측정 전에 고정</li>
+          <li><b>환경 통제</b> - 실험마다 모델 · 캐시 · VRAM 상태를 정리하고, 과제마다 GPU 적재율을 기록. 에이전트 과제 775회 모두 GPU 100% 적재(CPU 오프로딩 0회)</li>
+        </ul>
+        <details>
+          <summary>평가 과제 · 통계 검정 · 실행 설정 상세</summary>
+          <div class="in">
+            <h4>과제 예시</h4>
+            <table class="tech">
+              <tr><th>과제</th><th>요청 (원문)</th></tr>
+              <tr><td>B01 버그 수정</td><td>"tests/test_stats.py의 test_average_empty가 실패해. stats.py를 고쳐서 빈 리스트의 평균은 0을 돌려주게 하고 pytest로 확인해줘."</td></tr>
+              <tr><td>R01 리팩터링</td><td>"프로젝트 전체에서 함수 이름 calc_total을 calculate_total로 바꿔줘. 정의와 모든 호출부를 함께 바꾸고 동작은 그대로 유지해."</td></tr>
+              <tr><td>Q01 코드 질의</td><td>"이 프로젝트에서 데이터베이스 연결 문자열을 만드는 함수의 이름과 그 함수가 있는 파일 경로를 알려줘." → 답변에 build_dsn · config.py가 모두 포함되면 성공</td></tr>
+            </table>
+            <h4>과제 구조</h4>
+            <ul class="features">
+              <li>과제마다 <code>workspace/</code>(에이전트가 보는 코드) · <code>hidden/</code>(채점 테스트) · <code>solution/</code>(참고 답안)을 분리. 에이전트는 임시 폴더에 복사한 workspace만 프로젝트로 받고, 그 밖은 경로 검사로 차단되며 평가 중 RAG는 끔. 테스트 파일을 고쳐 통과시킨 경우도 덮어쓰기로 무효화</li>
+              <li>모든 코드 과제가 원래 코드에서는 숨은 테스트에 실패하고 참고 답안에서는 통과하는 것을 확인함</li>
+              <li>과제별 작업 폴더의 파이썬 코드 2 ~ 50줄(25과제 합계 362줄). 실제 대규모 저장소보다 작은 단위 과제임</li>
+            </ul>
+            <h4>통계 검정</h4>
+            <ul class="features">
+              <li>같은 과제의 반복 실행은 독립이 아니므로 과제마다 성공률(성공 횟수 / 반복 수)을 구해 과제를 단위로 비교. 성공률이 높아지면 나아진 과제, 낮아지면 나빠진 과제, 같으면 동률로 부호 검정에서 제외</li>
+              <li>부호 검정(양측, 정확 이항): 짝지은 비교이고 과제 수가 적으며 분포 가정을 두기 어려워 선택. 변화의 크기는 반영하지 않음</li>
+              <li>부트스트랩: 과제를 복원 추출로 10,000회 다시 뽑아 평균 성공률 차이의 95% 구간 계산. 구간이 0을 포함하면 "개선"으로 쓰지 않음</li>
+              <li>채택 규칙: 모델 · 양자화 형식 교체는 p &lt; 0.05일 때만, 비용이 늘지 않는 변경(도구 호출 방식 · Thinking)은 성공률이 기준 이상일 때 채택</li>
+              <li>다중 비교 보정은 적용하지 않음. 이 최적화 단계의 10개 비교에 Bonferroni(0.005)를 적용하면 유의한 것은 Q2_K 저하(p &lt; 0.001)뿐이므로, 결과는 탐색적 실험으로 해석해야 함. 과제 수가 적어 검정력이 낮고, 유의하지 않다는 것이 성능이 같다는 뜻은 아님</li>
+            </ul>
+            <h4>실행 설정 · 환경</h4>
+            <ul class="features">
+              <li>temperature 0.1 · num_predict 2048 · 컨텍스트 16K · 시드 고정 안 함(그래서 반복 측정) · 과제마다 모델을 내렸다가 다시 올림</li>
+              <li>Ollama 0.15.2 · llama.cpp 7258196 · qwen3:8b Q4_K_M digest 500a1f067a9f · 측정마다 env.json(GPU · 버전 · digest · 설정), runs.csv, 과제별 로그 저장</li>
+              <li>측정 전 정리: 모델 내리기 → 남은 측정 프로세스 확인 → 모델 파일 페이지 캐시 비우기 → VRAM과 CPU 부하가 유휴 수준이 될 때까지 대기 → GPU 온도 · 클럭 · 전력 기록. 측정 중 다른 작업 실행 금지</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+      <section id="model">
+        <h2>모델 선정</h2>
+        <p>처음에는 요청 종류별로 모델을 나누는 라우터(코딩은 phi3.5, 그 외는 qwen2.5:14b)를 썼으나, 같은 과제로 비교한 결과 단일 모델 qwen3:8b가 가장 높았음.</p>
+        <div class="ts-panel">
+          <p class="t">개발용 25과제 × 3회 성공률</p>
+          <div class="bar-row hl"><span>qwen3:8b</span><div class="bar-track"><div class="bar-fill" style="width:58.7%"></div></div><span class="v">58.7%</span></div>
+          <div class="bar-row"><span>qwen2.5:14b</span><div class="bar-track"><div class="bar-fill" style="width:36%"></div></div><span class="v">36.0%</span></div>
+          <div class="bar-row"><span>Coder-7B Q4</span><div class="bar-track"><div class="bar-fill" style="width:32%"></div></div><span class="v">32.0%</span></div>
+          <div class="bar-row"><span>기존 라우터</span><div class="bar-track"><div class="bar-fill" style="width:28%"></div></div><span class="v">28.0%</span></div>
+          <div class="bar-row"><span>phi3.5 (3.8B)</span><div class="bar-track"><div class="bar-fill" style="width:0.5%"></div></div><span class="v">0%</span></div>
+          <p class="n">텍스트 파싱 · 자동 검증 없음 조건. 과제당 시간은 qwen3:8b 20.5초, qwen2.5:14b 57.5초.</p>
+        </div>
+        <p style="margin-top:18px">해당 평가에서는 큰 모델이나 코딩 특화 모델보다 도구 호출 형식을 끝까지 지키는 모델의 성공률이 높았음. 라우터의 코드 · 한국어 · 기본 역할을 qwen3:8b로 통일하고 이미지 입력만 qwen3-vl:8b로 보냄. 이 측정 과정에서 설정한 모델이 없으면 임베딩 전용 모델로 넘어가던 라우터 버그도 찾아 수정함.</p>
+
+        </section>
+
+      <section id="quant">
+        <h2>양자화 및 추론 최적화</h2>
+        <p>원본 F16(16.4 GB)은 16GB GPU에 다 올라가지 않아 일부 층을 CPU에서 계산함. 원본을 llama.cpp로 직접 Q8_0 ~ Q2_K로 양자화해, GPU에 전부 올라가면서 과제 성공률을 유지하는 형식을 찾음.</p>
+        <div class="scroll" style="margin-top:18px">
+          <div class="chart">
+            <div class="r h"><span>형식</span><span>과제 성공률 (25과제 × 3회)</span><span>생성 속도 (tok/s, llama-bench)</span><span style="text-align:right">최대 VRAM</span></div>
+            <div class="r"><span class="lab">F16 (원본)</span><span class="na">GPU 미적재로 과제 미실행</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:4%"></span></span><span class="v">7.8</span></span><span class="vr na">일부 CPU</span></div>
+            <div class="r"><span class="lab">Q8_0</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:64%"></span></span><span class="v">64.0%</span></span><span class="cell"><span class="tr"><span class="f" style="display:block;width:46%"></span></span><span class="v">91.9</span></span><span class="vr">11.4 GB</span></div>
+            <div class="r"><span class="lab">Q5_K_M</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:54.7%"></span></span><span class="v">54.7%</span></span><span class="cell"><span class="tr"><span class="f" style="display:block;width:62.9%"></span></span><span class="v">125.7</span></span><span class="vr">9.0 GB</span></div>
+            <div class="r hl"><span class="lab">Q4_K_M</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:60%"></span></span><span class="v">60.0%</span></span><span class="cell"><span class="tr"><span class="f" style="display:block;width:68.6%"></span></span><span class="v">137.1</span></span><span class="vr">8.3 GB</span></div>
+            <div class="r"><span class="lab">Q3_K_M</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:33.3%"></span></span><span class="v">33.3%</span></span><span class="cell"><span class="tr"><span class="f" style="display:block;width:83%"></span></span><span class="v">166.0</span></span><span class="vr">7.5 GB</span></div>
+            <div class="r"><span class="lab">Q2_K</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:0%"></span></span><span class="v">0.0%</span></span><span class="cell"><span class="tr"><span class="f" style="display:block;width:97.8%"></span></span><span class="v">195.6</span></span><span class="vr">6.7 GB</span></div>
+          </div>
+        </div>
+        <p class="note">최대 VRAM은 에이전트 과제 실행 중 측정값(16K 컨텍스트 포함). Q4_K_M은 Ollama 배포판 파일, 나머지 형식은 원본에서 직접 양자화함. 생성 속도는 형식마다 환경 정리 후 3회 측정한 중앙값.</p>
+        <ul class="features" style="margin-top:20px">
+          <li><b>F16 → Q8_0 생성 속도 11.8배</b> - 가중치 크기 감소와 함께, F16에서 GPU에 올라가지 못한 11개 층의 CPU 계산이 사라진 효과가 섞여 있음(둘을 분리해 측정하지 않음)</li>
+          <li><b>Q4_K_M까지는 유의한 성능 저하가 관찰되지 않음</b> - Q4_K_M 대비 Q8_0 +4.0%p(p = 1.0), Q5_K_M −5.3%p(p = 0.42)</li>
+          <li><b>Q3_K_M부터 유의한 저하</b> - −26.7%p(나아진 2 / 나빠진 13과제, p = 0.007). Q3 · Q2의 실패는 주로 도구 호출 형식 오류로 나타남(19회 · 71회)</li>
+          <li><b>Q4_K_M 선택</b> - Q8_0 대비 과제당 시간 −17%(33.1 → 27.4초), 최대 VRAM −3.1 GB.</li>
+          <li><b>컨텍스트 16K</b> - Q4_K_M은 모델 최대 40K에서도 11.9 GB로 GPU에 전부 적재되지만, 과제 중 최대 입력이 약 11.5K 토큰이라 VRAM이 적은 16K(8.4 GB)를 사용</li>
+        </ul>
+        <details>
+          <summary>전체 양자화 실험 결과 (KLD · 1순위 토큰 일치 · 입력 처리 속도 포함)</summary>
+          <div class="in">
+            <div class="scroll">
+            <table class="mini-table" style="min-width:640px">
+              <tr><th>형식</th><th>크기</th><th>KLD</th><th>1순위 토큰 일치</th><th>생성 tok/s</th><th>입력 처리 tok/s</th><th>VRAM (llama-bench)</th><th>과제 성공률</th><th>기준 대비 p</th></tr>
+              <tr><td>F16 (원본)</td><td>16.4 GB</td><td>기준</td><td>기준</td><td>7.8</td><td>1,040</td><td>12.3 GB (37층 중 26층 GPU)</td><td>과제 미실행</td><td></td></tr>
+              <tr><td>Q8_0</td><td>8.7 GB</td><td>0.0009</td><td>99.0%</td><td>91.9</td><td>8,254</td><td>9.6 GB</td><td>64.0%</td><td>1.000</td></tr>
+              <tr><td>Q6_K</td><td>6.7 GB</td><td>0.0034</td><td>98.3%</td><td>113.3</td><td>6,373</td><td>7.8 GB</td><td>과제 미실행</td><td></td></tr>
+              <tr><td>Q5_K_M</td><td>5.9 GB</td><td>0.0086</td><td>97.5%</td><td>125.7</td><td>7,411</td><td>7.1 GB</td><td>54.7%</td><td>0.424</td></tr>
+                            <tr class="hl"><td>Q4_K_M</td><td>5.2 GB</td><td>0.0280</td><td>95.7%</td><td>137.1</td><td>7,531</td><td>6.6 GB</td><td>60.0%</td><td>기준</td></tr>
+              <tr><td>Q3_K_M</td><td>4.1 GB</td><td>0.1032</td><td>91.9%</td><td>166.0</td><td>6,582</td><td>5.6 GB</td><td>33.3%</td><td>0.007</td></tr>
+              <tr><td>Q2_K</td><td>3.3 GB</td><td>0.4353</td><td>82.0%</td><td>195.6</td><td>5,496</td><td>4.9 GB</td><td>0.0%</td><td>&lt; 0.001</td></tr>
+            </table>
+            </div>
+            <p class="note">품질: 코드 말뭉치 · 컨텍스트 2048로 원본 F16 출력과 비교. 속도 · VRAM: llama-bench(pp512 · pp2048 · tg128, 5회 반복)를 형식마다 3회 측정한 중앙값. 과제 성공률: 텍스트 파싱 방식.</p>
+            <h4>컨텍스트 길이별 측정 (Ollama, 입력 약 3K 토큰)</h4>
+            <table class="mini-table">
+              <tr><th>num_ctx</th><th>VRAM</th><th>GPU 적재</th><th>입력 처리 tok/s</th><th>생성 tok/s</th></tr>
+              <tr><td>8K</td><td>7.3 GB</td><td>100%</td><td>6,273</td><td>122</td></tr>
+              <tr class="hl"><td>16K (사용)</td><td>8.4 GB</td><td>100%</td><td>6,722</td><td>125</td></tr>
+              <tr><td>32K</td><td>10.8 GB</td><td>100%</td><td>6,663</td><td>125</td></tr>
+              <tr><td>40K (모델 최대)</td><td>11.9 GB</td><td>100%</td><td>6,781</td><td>125</td></tr>
+            </table>
+            <p class="note">입력이 약 3K 토큰이라 긴 입력의 처리 속도는 측정하지 않음.</p>
+          </div>
+        </details>
+
+        </section>
+
+      <section id="native">
+        <h2>네이티브 도구 호출 및 Thinking 모드</h2>
+        <p>이 프로젝트에서 가장 큰 성공률 개선이 나온 변경. 모델이 쓴 텍스트를 정규식으로 해석하던 방식을, 도구를 JSON 스키마로 넘기고 모델이 학습한 호출 형식을 그대로 쓰게 하는 방식으로 바꿈. 시스템 프롬프트는 도구 목록 · 형식 안내만 빼고 동일하게 유지해 비교 조건을 하나로 한정함.</p>
+        <div class="flow">
+          <div class="step off"><b>텍스트 파싱 (이전)</b>모델 응답 (THOUGHT / ACTION / INPUT)</div><div class="arrow">→</div>
+          <div class="step off"><b>문자열 파싱</b>정규식으로 도구 · 인자 추출</div><div class="arrow">→</div>
+          <div class="step off"><b>도구 실행</b></div>
+        </div>
+        <div class="flow">
+          <div class="step mine"><b>네이티브 (채택)</b>도구 15개를 JSON Schema로 전달</div><div class="arrow">→</div>
+          <div class="step mine"><b>tool_calls 반환</b>Ollama가 해석한 구조화된 호출</div><div class="arrow">→</div>
+          <div class="step mine"><b>도구 실행</b></div>
+        </div>
+        <div class="kv">
+          <div><b>60.0 → 76.0%</b><span>성공률 (p = 0.039)</span></div>
+          <div><b>6 → 0건</b><span>형식 중단 오류</span></div>
+          <div><b>30 → 18건</b><span>전체 실패</span></div>
+          <div><b>27.4 → 23.6초</b><span>과제당 시간</span></div>
+        </div>
+        <p class="note">나아진 과제 10 / 나빠진 과제 2, 95% 구간 +5.3 ~ +28.0%p. 한 응답에서 도구를 2개 이상 호출한 경우는 328회 중 2회로, 개선은 호출 수가 아니라 형식 안정화에서 나온 것으로 봄.</p>
+
+        <h4>Thinking 모드: 속도와 성공률의 맞교환</h4>
+        <div class="scroll">
+          <div class="chart">
+            <div class="r h"><span>네이티브 기준</span><span>과제 성공률</span><span>과제당 평균 시간</span><span style="text-align:right">출력 토큰</span></div>
+            <div class="r hl"><span class="lab">Thinking ON</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:76%"></span></span><span class="v">76.0%</span></span><span class="cell"><span class="tr"><span class="f" style="display:block;width:100%"></span></span><span class="v">23.6초</span></span><span class="vr">2,100</span></div>
+            <div class="r"><span class="lab">Thinking OFF</span><span class="cell"><span class="tr"><span class="f" style="display:block;width:52%"></span></span><span class="v">52.0%</span></span><span class="cell"><span class="tr"><span class="f" style="display:block;width:25.4%"></span></span><span class="v">6.0초</span></span><span class="vr">214</span></div>
+          </div>
+        </div>
+        <p class="note">출력 토큰은 과제당 중앙값, 시간은 이 평가 환경의 과제당 평균.</p>
+        <p style="margin-top:14px">Thinking을 끄면 과제당 시간이 약 4분의 1로 줄지만 관측 성공률은 24.0%p 낮았음(부호 검정 p = 0.118로 유의하지 않음, 부트스트랩 95% 구간 −46.7 ~ −1.3%p). 기능 추가 과제가 19/21 → 5/21로 가장 크게 떨어져, 복잡한 과제 해결을 위해 Thinking ON을 유지함.</p>
+
+        </section>
+
+      <section id="validator">
+        <h2>완료 전 자동 검증</h2>
+        <p>실패 로그를 분류하니 가장 많은 유형이 <b>import도 안 되는 코드를 테스트 없이 완료로 선언한 경우</b>였음. 모델에게 테스트를 더 요구하는 대신, 완료 선언 시점에 시스템이 직접 검사하도록 함.</p>
+        <div class="flow tight">
+          <div class="step"><b>완료 선언</b>파일 수정 후 확인 없이 종료 시도</div><div class="arrow">→</div>
+          <div class="step"><b>문법 · import</b>정의되지 않은 이름 포함</div><div class="arrow">→</div>
+          <div class="step"><b>영향 범위</b>이 코드를 쓰는 파일 · 지워진 정의</div><div class="arrow">→</div>
+          <div class="step"><b>pytest</b>테스트 파일이 있으면 실행</div><div class="arrow">→</div>
+          <div class="step mine"><b>실패 시 재시도</b>보고서를 모델에 반환, 최대 2회</div>
+        </div>
+        <div class="kv" style="grid-template-columns:repeat(3,1fr)">
+          <div><b>6 → 2건</b><span>import 불가 코드의 완료 선언</span></div>
+          <div><b>76.0 → 78.7%</b><span>성공률 (p = 1.0, 유의하지 않음)</span></div>
+          <div><b>9회 → 5회</b><span>되돌려 보낸 과제 → 최종 성공</span></div>
+        </div>
+        <p class="note">텍스트 파싱 방식에서 먼저 측정했을 때도 같은 실패 유형이 개발용 15 → 4 · 2건(2회 측정), 독립 평가 12 → 5건으로 줄었음.</p>
+        <p style="margin-top:14px">겨냥한 실패 유형은 매번 줄었지만 성공률 차이는 유의하지 않았고, 대신 과제당 시간은 23.6 → 30.2초로 늘었음. 그래서 성공률 향상 기술이 아니라 잘못된 완료 선언을 줄이는 품질 관리 장치로 채택함.</p>
+
+        </section>
+
+      <section id="summary">
+        <h2>최적화 종합</h2>
+        <div class="flow">
+          <div class="step"><b>Baseline 60.0%</b>텍스트 파싱 + Thinking ON</div><div class="arrow">→</div>
+          <div class="step mine"><b>Native Tool Calling 76.0%</b>채택</div><div class="arrow">→</div>
+          <div class="step mine"><b>Completion Validator 78.7%</b>최종 구성</div>
+        </div>
+        <div class="flow">
+          <div class="step" style="visibility:hidden"></div><div class="arrow" style="visibility:hidden">→</div>
+          <div class="step" style="visibility:hidden"></div><div class="arrow">↘</div>
+          <div class="step off"><b>Thinking OFF 52.0%</b>미채택 분기</div>
+        </div>
+        <p class="note">모델 · 형식은 qwen3:8b Q4_K_M 고정, 개발용 25과제 × 3회. Baseline → 최종: 나아진 과제 13 / 나빠진 과제 2, p = 0.007, 95% 구간 +8.0 ~ +29.3%p, 과제당 시간 27.4 → 30.2초.</p>
+      </section>
+      <section id="ts">
+        <h2>트러블슈팅</h2>
+        <article class="ts">
+          <h3>과제 간 출력 오염과 실험 재현성 확보</h3>
+          <div class="ts-row"><span class="tag p">문제</span><p>첫 측정에서 phi3.5 결과 <b>75건 중 70건</b>이 깨진 출력으로 기록됨.</p></div>
+          <div class="ts-row"><span class="tag c">원인</span><p>앞 과제에서 컨텍스트를 넘긴 뒤 깨진 출력이 다음 과제까지 이어짐. 과제 사이에 모델 상태가 초기화되지 않았음.</p></div>
+          <div class="ts-row"><span class="tag s">해결</span><p>과제마다 모델을 내렸다가 다시 올리도록 측정 스크립트를 바꾸고 전체를 재측정. 이후 모든 실험 앞에 환경 정리와 상태 기록을 넣음.</p></div>
+          <div class="ts-row"><span class="tag r">결과</span><p>통제된 환경에서도 phi3.5는 0%로, 오염이 아니라 모델 자체의 결과임을 확인. 이 절차가 이후 모든 측정의 기준이 됨.</p></div>
+        </article>
+        <article class="ts">
+          <h3>GPU 메모리 상태에 따른 추론 속도 측정 오류</h3>
+          <div class="ts-row"><span class="tag p">문제</span><p>14B · 32K의 입력 처리가 <b>59 ~ 146 tok/s</b>로 16K(약 4,200 tok/s)보다 크게 느리게 측정돼, 32K는 쓸 수 없다고 결론 냈음.</p></div>
+          <div class="ts-row"><span class="tag c">원인</span><p>같은 설정인데 당시 VRAM이 <b>272 ~ 464 MiB</b> 높았음(확인된 사실). 다른 프로그램이 GPU 메모리를 써서 16GB를 넘긴 것으로 추정했으나 직접 확인하지는 못함.</p></div>
+          <div class="ts-row"><span class="tag s">해결</span><p>GPU · 메모리를 정리한 환경에서 같은 모델 · 같은 32K를 재측정하고, 측정 전 VRAM · CPU 부하 대기와 GPU 상태 기록을 절차에 추가.</p></div>
+          <div class="ts-row"><span class="tag r">결과</span><p><b>4,159 tok/s</b>로 16K와 같았음. 잘못된 결론을 바로잡고, 측정값은 환경 상태와 함께 기록해야 한다는 기준을 세움.</p></div>
+        </article>
+        <details>
+          <summary>추가 사례: 같은 형식의 추론 속도가 측정마다 크게 변동함</summary>
+          <div class="in">
+            <ul class="features">
+              <li><b>문제</b> - Q8_0 생성 속도가 73.3 ± 41 tok/s(llama-bench 5회 반복의 평균 ± 표준편차)로 흔들려 한 번의 측정으로는 형식 간 비교를 신뢰하기 어려웠음</li>
+              <li><b>해결</b> - 결과를 보고 고르지 않도록 "형식마다 환경을 정리하고 3회 측정해 중앙값을 쓴다"를 먼저 정한 뒤 두 번 더 측정</li>
+              <li><b>결과</b> - 크게 흔들린 측정은 8개 형식 중 5개에서 나왔지만 형식마다 3회 중 한 번뿐이었고, 나머지 두 번은 1 tok/s 안팎으로 일치(Q8_0 73.3 · 91.9 · 92.6 → 91.9). 원인은 확인하지 못했고, GPU가 고성능 상태에서 측정을 시작한 경우가 섞여 있었다는 점을 한계로 기록</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+    </div>
+  </div>
+  <a class="next" href="runwave.html"><div><span>다음 프로젝트</span><b>RunWave</b></div><span class="arr">→</span></a>
+</main>
+
+<footer><div class="wrap"><span>© 2026 정지성. All rights reserved.</span><a href="mailto:wjdwltjd324800@gmail.com">wjdwltjd324800@gmail.com</a></div></footer>
+<script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+  var items = links.map(function (a) { return { a: a, el: document.getElementById(a.getAttribute('href').slice(1)) }; })
+                   .filter(function (x) { return x.el; });
+  if (!items.length) return;
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var cur = items[0];
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) cur = items[items.length - 1];
+    else items.forEach(function (x) { if (x.el.getBoundingClientRect().top <= 140) cur = x; });
+    items.forEach(function (x) { x.a.classList.toggle('active', x === cur); });
+  }
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
+</body>
+</html>
